@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0284C7" />
+  <meta name="description" content="NEO WiFi Analyst - Professional Wireless Network Analysis & Channel Optimization" />
+  <title>NEO WiFi Analyst — Professional Wireless Network Analysis</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/css/app.css" />
+  <link rel="stylesheet" href="./assets/css/dashboard.css" />
+  <link rel="stylesheet" href="./assets/css/responsive.css" />
+  <!-- Lightweight CDN Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js" defer></script>
+  <script src="https://unpkg.com/lucide@0.395.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Minimalist Enterprise Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Main Navigation">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <i data-lucide="wifi"></i>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">NEO WiFi Analyst</span>
+          <span class="brand-sub">Enterprise RF Suite</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav">
+        <button class="nav-item active" data-view="dashboard"><i data-lucide="layout-dashboard"></i><span data-i18n="nav_dashboard">Dashboard</span></button>
+        <button class="nav-item" data-view="scanner"><i data-lucide="radar"></i><span data-i18n="nav_scanner">WiFi Scanner</span></button>
+        <button class="nav-item" data-view="networks"><i data-lucide="network"></i><span data-i18n="nav_networks">Networks</span></button>
+        <button class="nav-item" data-view="channels"><i data-lucide="bar-chart-3"></i><span data-i18n="nav_channels">Channel Analysis</span></button>
+        <button class="nav-item" data-view="recommendations"><i data-lucide="sparkles"></i><span data-i18n="nav_recommendations">Recommendations</span></button>
+        <button class="nav-item" data-view="device"><i data-lucide="cpu"></i><span data-i18n="nav_device">Device Info</span></button>
+        <button class="nav-item" data-view="history"><i data-lucide="history"></i><span data-i18n="nav_history">Scan History</span></button>
+        <button class="nav-item" data-view="reports"><i data-lucide="file-text"></i><span data-i18n="nav_reports">Reports</span></button>
+        <button class="nav-item" data-view="settings"><i data-lucide="settings"></i><span data-i18n="nav_settings">Settings</span></button>
+        <button class="nav-item" data-view="about"><i data-lucide="info"></i><span data-i18n="nav_about">About</span></button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sync-badge" id="backendSyncStatus">
+          <span class="dot offline"></span>
+          <span>Local Mode</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <!-- Top Navigation -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-menu-btn" id="mobileMenuToggle" aria-label="Toggle Menu">
+            <i data-lucide="menu"></i>
+          </button>
+          <div>
+            <h1 class="page-title">NEO WiFi Analyst</h1>
+            <p class="page-subtitle">Professional Wireless Network Analysis</p>
+          </div>
+        </div>
+
+        <div class="topbar-center">
+          <div class="global-search">
+            <i data-lucide="search"></i>
+            <input type="search" id="globalSearchInput" placeholder="Cari SSID, BSSID, Channel, Vendor..." aria-label="Search WiFi networks" />
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="scanner-pill" id="scannerStatusPill" title="Status Scanner">
+            <span class="pulse-dot"></span>
+            <span id="scannerStatusText">Scanner Ready</span>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="btnTopRefresh" title="Refresh Analysis">
+            <i data-lucide="refresh-cw"></i>
+            <span class="hide-sm">Refresh</span>
+          </button>
+          <button class="btn btn-primary btn-sm" id="btnTopScan">
+            <i data-lucide="radio"></i>
+            <span>Scan</span>
+          </button>
+          <button class="icon-btn" id="btnThemeToggle" title="Toggle Dark/Light Theme" aria-label="Toggle Theme">
+            <i data-lucide="moon"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Demo Data Banner (Selalu tampil jika sumber data adalah DEMO) -->
+      <div class="demo-banner hidden" id="demoDataBanner" role="status">
+        <div class="demo-banner-content">
+          <i data-lucide="flask-conical"></i>
+          <span><strong>DEMO DATA MODE:</strong> Data jaringan yang ditampilkan saat ini adalah dataset simulasi untuk pengujian analisis RF, bukan hasil pemindaian WiFi nyata.</span>
+        </div>
+        <button class="btn btn-xs btn-outline" id="btnExitDemo">Ganti ke Scanner</button>
+      </div>
+
+      <!-- Toast Notification Container -->
+      <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+      <!-- Dynamic SPA Content Views -->
+      <main class="content-wrapper" id="mainContent">
+
+        <!-- VIEW 1: DASHBOARD -->
+        <section class="view-section active" id="view-dashboard">
+          <!-- Context Meta Bar -->
+          <div class="meta-strip card">
+            <div class="meta-item"><span class="meta-label">Scan Status:</span> <strong id="metaScanStatus">Menunggu Scan</strong></div>
+            <div class="meta-item"><span class="meta-label">Last Scan:</span> <strong id="metaLastScan">-</strong></div>
+            <div class="meta-item"><span class="meta-label">Device:</span> <strong id="metaDevice">-</strong></div>
+            <div class="meta-item"><span class="meta-label">Domain:</span> <strong id="metaDomain">Indonesia (ID)</strong></div>
+            <div class="meta-item">
+              <span class="meta-label">Location:</span>
+              <strong id="metaLocation">Tidak diaktifkan</strong>
+              <button class="link-btn" id="btnRequestGeo">Aktifkan</button>
+            </div>
+          </div>
+
+          <!-- KPI Cards Grid -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-head"><span>Total Networks</span><i data-lucide="wifi" class="text-cyan"></i></div>
+              <div class="kpi-val" id="kpiTotal">0</div>
+              <div class="kpi-sub" id="kpiSourceBadge">Sumber: Belum ada data</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head"><span>2.4 GHz Networks</span><span class="band-badge band-24">2.4 GHz</span></div>
+              <div class="kpi-val" id="kpiBand24">0</div>
+              <div class="kpi-sub">Jangkauan luas, rentan overlap</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head"><span>5 GHz Networks</span><span class="band-badge band-5">5 GHz</span></div>
+              <div class="kpi-val" id="kpiBand5">0</div>
+              <div class="kpi-sub">Throughput tinggi, kanal non-overlap</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head"><span>6 GHz Networks</span><span class="band-badge band-6">6 GHz</span></div>
+              <div class="kpi-val" id="kpiBand6">0</div>
+              <div class="kpi-sub">WiFi 6E / WiFi 7 Ultra-Wide</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head"><span>Best Channel (2.4 / 5)</span><i data-lucide="award" class="text-emerald"></i></div>
+              <div class="kpi-val" id="kpiBestChannel">-</div>
+              <div class="kpi-sub" id="kpiBestChannelScore">Score: -</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head"><span>Average RSSI</span><i data-lucide="activity" class="text-blue"></i></div>
+              <div class="kpi-val" id="kpiAvgRssi">- dBm</div>
+              <div class="kpi-sub" id="kpiAvgRssiLabel">-</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head"><span>High Interference</span><i data-lucide="alert-triangle" class="text-amber"></i></div>
+              <div class="kpi-val" id="kpiHighInterference">0</div>
+              <div class="kpi-sub">AP dengan overlap / kepadatan tinggi</div>
+            </div>
+            <div class="kpi-card health-card">
+              <div class="kpi-head"><span>Wireless Health Score</span><i data-lucide="shield-check" class="text-cyan"></i></div>
+              <div class="kpi-val" id="kpiHealthScore">- / 100</div>
+              <div class="kpi-sub" id="kpiHealthCategory">Menunggu analisis</div>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="grid-2-col">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Channel Spectrum & Signal Map</h3>
+                  <p class="card-sub">Distribusi kurva kanal dan lebar pita (MHz)</p>
+                </div>
+                <div class="segmented-control" id="dashBandSwitch">
+                  <button class="seg-btn active" data-band="2.4">2.4 GHz</button>
+                  <button class="seg-btn" data-band="5">5 GHz</button>
+                  <button class="seg-btn" data-band="6">6 GHz</button>
+                </div>
+              </div>
+              <div class="chart-scroll-wrap">
+                <div class="chart-container">
+                  <canvas id="dashChannelChart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Network Graph (RSSI vs Channel)</h3>
+                  <p class="card-sub">Bubble chart kekuatan sinyal & dampak interferensi</p>
+                </div>
+                <button class="btn btn-xs btn-secondary" id="btnExportQuickPdf">
+                  <i data-lucide="file-down"></i> Export PDF
+                </button>
+              </div>
+              <div class="chart-scroll-wrap">
+                <div class="chart-container">
+                  <canvas id="dashBubbleChart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top Recommendations & Recent Networks Preview -->
+          <div class="grid-2-col">
+            <div class="card">
+              <div class="card-header">
+                <h3>Rekomendasi Channel Terbaik</h3>
+                <button class="link-btn" data-jump="recommendations">Lihat Detail &rarr;</button>
+              </div>
+              <div id="dashRecSummary" class="rec-mini-list">
+                <div class="empty-state">Jalankan WiFi Scan atau Demo Scan untuk melihat rekomendasi kanal terbaik.</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>2.4 GHz Non-Overlapping Occupancy</h3>
+                <button class="link-btn" data-jump="channels">Analisis Kanal &rarr;</button>
+              </div>
+              <div id="dashOverlapVisual" class="overlap-bars"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: WIFI SCANNER (4-MODE ARCHITECTURE) -->
+        <section class="view-section" id="view-scanner">
+          <div class="card scanner-hero">
+            <div class="scanner-hero-info">
+              <span class="badge-pill">Multi-Mode RF Acquisition Engine</span>
+              <h2>Start WiFi Scan</h2>
+              <p>Pilih metode akuisisi data jaringan WiFi sesuai kapabilitas perangkat dan browser yang Anda gunakan.</p>
+              <div class="browser-notice" id="browserCapabilityNotice">
+                <i data-lucide="shield-alert"></i>
+                <div>
+                  <strong>Informasi Kapabilitas Browser:</strong>
+                  <p id="browserCapabilityText">Perangkat/browser ini tidak memberikan akses langsung untuk WiFi scanning. Gunakan NEO WiFi Scanner pada perangkat yang mendukung scanning atau import hasil scan.</p>
+                </div>
+              </div>
+            </div>
+            <div class="scanner-actions-grid">
+              <button class="btn btn-primary btn-lg" id="btnActionScanWifi">
+                <i data-lucide="wifi"></i>
+                <div>
+                  <strong>SCAN WIFI</strong>
+                  <small>Mode A/B: Browser & Native Bridge</small>
+                </div>
+              </button>
+              <button class="btn btn-secondary btn-lg" id="btnActionImportScan">
+                <i data-lucide="upload"></i>
+                <div>
+                  <strong>IMPORT SCAN</strong>
+                  <small>Mode C: Upload JSON / CSV Nyata</small>
+                </div>
+              </button>
+              <button class="btn btn-accent btn-lg" id="btnActionDemoScan">
+                <i data-lucide="flask-conical"></i>
+                <div>
+                  <strong>DEMO SCAN</strong>
+                  <small>Mode D: Simulasi Enterprise (14 AP)</small>
+                </div>
+              </button>
+              <button class="btn btn-outline btn-lg" id="btnActionRefresh">
+                <i data-lucide="refresh-cw"></i>
+                <div>
+                  <strong>REFRESH</strong>
+                  <small>Hitung ulang & sinkronisasi</small>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Mode C Import Panel -->
+          <div class="card" id="importPanel">
+            <div class="card-header">
+              <div>
+                <h3>Mode C — Import Hasil Scan Nyata (JSON / CSV)</h3>
+                <p class="card-sub">Impor hasil pemindaian dari aplikasi Android WiFi Analyzer, Linux <code>iwlist</code>, atau Windows <code>netsh wlan</code>.</p>
+              </div>
+              <button class="btn btn-xs btn-secondary" id="btnDownloadSampleTemplate">
+                <i data-lucide="download"></i> Unduh Template JSON
+              </button>
+            </div>
+            <div class="import-box">
+              <input type="file" id="scanFileInput" accept=".json,.csv" />
+              <textarea id="scanRawJsonInput" rows="5" placeholder='Atau tempel array JSON hasil scan di sini, contoh: [{"ssid":"Office-5G","bssid":"AA:BB:CC:11:22:33","rssi":-54,"channel":36,"channelWidth":80,"security":"WPA3-Personal"}]'></textarea>
+              <div class="import-footer">
+                <button class="btn btn-primary" id="btnProcessImport">Proses & Analisis Data Import</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mode B Native Bridge Info -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Mode B — Android / Native WebView Scanner Bridge</h3>
+              <span class="status-tag" id="nativeBridgeStatus">Bridge Not Detected</span>
+            </div>
+            <p class="text-muted">Jika aplikasi ini dibuka melalui aplikasi Android WebView (seperti Kodular / Android Studio) dengan ekstensi pemindai WiFi, aplikasi induk dapat mengirim hasil scan nyata melalui <code>window.NeoNativeScanner.receiveScan(jsonArray)</code> atau URL parameter <code>?scanPayload=...</code>.</p>
+          </div>
+        </section>
+
+        <!-- VIEW 3: NETWORKS TABLE -->
+        <section class="view-section" id="view-networks">
+          <div class="card">
+            <div class="card-header wrap-header">
+              <div>
+                <h3>Detected WiFi Networks</h3>
+                <p class="card-sub">Klik baris jaringan untuk membuka modal inspeksi detail & histori RSSI</p>
+              </div>
+              <div class="filter-bar">
+                <select id="filterBand" aria-label="Filter Band">
+                  <option value="ALL">Band: All</option>
+                  <option value="2.4 GHz">2.4 GHz</option>
+                  <option value="5 GHz">5 GHz</option>
+                  <option value="6 GHz">6 GHz</option>
+                </select>
+                <select id="filterSignal" aria-label="Filter Signal">
+                  <option value="ALL">Signal: All</option>
+                  <option value="Excellent">Excellent (-30..-50)</option>
+                  <option value="Good">Good (-51..-60)</option>
+                  <option value="Fair">Fair (-61..-70)</option>
+                  <option value="Weak">Weak (&lt; -70)</option>
+                </select>
+                <select id="filterChannel" aria-label="Filter Channel">
+                  <option value="ALL">Channel: All</option>
+                </select>
+                <select id="sortNetworks" aria-label="Sort Networks">
+                  <option value="rssi_desc">Sort: RSSI Terkuat</option>
+                  <option value="rssi_asc">Sort: RSSI Terlemah</option>
+                  <option value="channel_asc">Sort: Channel (Asc)</option>
+                  <option value="ssid_asc">Sort: SSID (A-Z)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="enterprise-table" id="networksTable">
+                <thead>
+                  <tr>
+                    <th>SSID</th>
+                    <th>BSSID</th>
+                    <th>RSSI</th>
+                    <th>Channel</th>
+                    <th>Band</th>
+                    <th>Width</th>
+                    <th>Security</th>
+                    <th>Standard</th>
+                    <th>Max Rate</th>
+                    <th>Signal</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="networksTableBody">
+                  <tr><td colspan="11" class="empty-cell">Belum ada data jaringan. Jalankan scan terlebih dahulu.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: CHANNEL ANALYSIS -->
+        <section class="view-section" id="view-channels">
+          <div class="card">
+            <div class="card-header wrap-header">
+              <div>
+                <h3>Channel Map & Interference Analyzer</h3>
+                <p class="card-sub">Visualisasi spektrum kanal, deteksi 40/80/160 MHz overlap, dan tingkat kepadatan</p>
+              </div>
+              <div class="filter-bar">
+                <label class="inline-label">Regulatory Domain:
+                  <select id="channelDomainSelect">
+                    <option value="ID">Indonesia (ETSI / Ch 1-13)</option>
+                    <option value="US">United States (FCC / Ch 1-11)</option>
+                    <option value="EU">Europe (ETSI / Ch 1-13)</option>
+                    <option value="JP">Japan (MKK / Ch 1-14)</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div class="band-tabs" id="channelViewTabs">
+              <button class="tab-btn active" data-tab-band="2.4">2.4 GHz Channels</button>
+              <button class="tab-btn" data-tab-band="5">5 GHz Channels</button>
+              <button class="tab-btn" data-tab-band="6">6 GHz Channels</button>
+            </div>
+
+            <div class="chart-scroll-wrap">
+              <div class="chart-container chart-lg">
+                <canvas id="fullChannelGraphCanvas"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2-col">
+            <div class="card">
+              <div class="card-header">
+                <h3>Channel Overlap Map (2.4 GHz Visual)</h3>
+              </div>
+              <div id="asciiOverlapMap" class="overlap-visual-panel"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Channel Congestion & Score Matrix</h3>
+              </div>
+              <div class="table-responsive">
+                <table class="enterprise-table compact-table">
+                  <thead>
+                    <tr>
+                      <th>Channel</th>
+                      <th>Freq (MHz)</th>
+                      <th>Co-Ch AP</th>
+                      <th>Overlap AP</th>
+                      <th>Congestion</th>
+                      <th>Score</th>
+                      <th>Rating</th>
+                    </tr>
+                  </thead>
+                  <tbody id="channelMatrixBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: RECOMMENDATIONS -->
+        <section class="view-section" id="view-recommendations">
+          <div class="card health-banner" id="recHealthBanner">
+            <div class="health-score-circle">
+              <span id="recHealthScoreVal">--</span>
+              <small>/ 100</small>
+            </div>
+            <div class="health-banner-body">
+              <span class="badge-pill" id="recHealthBadge">MENUNGGU ANALISIS</span>
+              <h2>Wireless Health & Channel Recommendation Report</h2>
+              <p id="recHealthDesc">Lakukan pemindaian jaringan untuk menghasilkan skor kesehatan RF dan rekomendasi kanal optimal per pita frekuensi.</p>
+            </div>
+            <div class="health-banner-actions">
+              <button class="btn btn-primary" id="btnRecExportPdf"><i data-lucide="printer"></i> Export PDF</button>
+              <button class="btn btn-secondary" id="btnRecSaveReport"><i data-lucide="save"></i> Save Report</button>
+            </div>
+          </div>
+
+          <div class="grid-3-col" id="bandBestCards"></div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Top 3 Rekomendasi Channel (Best, Alternative, Backup)</h3>
+            </div>
+            <div class="grid-3-col" id="top3RecommendationCards"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: DEVICE INFO -->
+        <section class="view-section" id="view-device">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Device & Network Adapter Information</h3>
+                <p class="card-sub">Informasi lingkungan klien yang tersedia secara sah melalui Web API standar (tanpa fingerprinting invasif)</p>
+              </div>
+              <button class="btn btn-sm btn-secondary" id="btnRefreshDevice"><i data-lucide="refresh-cw"></i> Refresh Info</button>
+            </div>
+            <div class="device-grid" id="deviceInfoGrid"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 7: SCAN HISTORY -->
+        <section class="view-section" id="view-history">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Scan History</h3>
+                <p class="card-sub">Riwayat pemindaian tersimpan di IndexedDB lokal dan tersinkronisasi dengan Google Sheets</p>
+              </div>
+              <button class="btn btn-sm btn-secondary" id="btnSyncHistory"><i data-lucide="cloud-upload"></i> Sync Cloud</button>
+            </div>
+            <div class="table-responsive">
+              <table class="enterprise-table">
+                <thead>
+                  <tr>
+                    <th>Scan ID</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Networks</th>
+                    <th>2.4 GHz</th>
+                    <th>5 GHz</th>
+                    <th>6 GHz</th>
+                    <th>Best Channel</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 8: REPORTS -->
+        <section class="view-section" id="view-reports">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Generated WiFi Analysis Reports</h3>
+                <p class="card-sub">Cetak laporan A4 PDF profesional atau arsipkan ringkasan analisis ke backend</p>
+              </div>
+              <button class="btn btn-primary" id="btnGenerateNewReport"><i data-lucide="file-plus"></i> Generate & Export PDF</button>
+            </div>
+            <div class="table-responsive">
+              <table class="enterprise-table">
+                <thead>
+                  <tr>
+                    <th>Report ID</th>
+                    <th>Scan ID</th>
+                    <th>Created At</th>
+                    <th>Title</th>
+                    <th>Summary</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="reportsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 9: SETTINGS -->
+        <section class="view-section" id="view-settings">
+          <form class="card settings-form" id="settingsForm">
+            <div class="card-header">
+              <div>
+                <h3>Application & RF Engine Settings</h3>
+                <p class="card-sub">Konfigurasi koneksi Google Apps Script, Regulatory Domain, dan ambang batas RSSI</p>
+              </div>
+              <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Simpan Pengaturan</button>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="setApiUrl">Google Apps Script Web App URL</label>
+                <input type="url" id="setApiUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+              </div>
+              <div class="form-group">
+                <label for="setApiToken">Public Client API Token (Limited Privilege)</label>
+                <input type="password" id="setApiToken" placeholder="neo_xxxxxxxxxxxx" />
+              </div>
+              <div class="form-group">
+                <label for="setRegulatoryDomain">Regulatory Domain</label>
+                <select id="setRegulatoryDomain">
+                  <option value="ID">Indonesia (ETSI-compatible)</option>
+                  <option value="US">United States (FCC)</option>
+                  <option value="EU">Europe (ETSI)</option>
+                  <option value="JP">Japan (MKK)</option>
+                  <option value="CUSTOM">Custom (Ch 1-13)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="setScannerMode">Default Scanner Mode</label>
+                <select id="setScannerMode">
+                  <option value="AUTO">Auto Detect (Native / Browser / Prompt)</option>
+                  <option value="BROWSER">Mode A: Browser Info Only</option>
+                  <option value="NATIVE">Mode B: Android / Native Bridge</option>
+                  <option value="DEMO">Mode D: Demo Simulation Mode</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="setChannelWidth">Preferred Channel Width</label>
+                <select id="setChannelWidth">
+                  <option value="20">20 MHz (High Stability)</option>
+                  <option value="40">40 MHz (Balanced)</option>
+                  <option value="80">80 MHz (5/6 GHz High Throughput)</option>
+                  <option value="160">160 MHz (Ultra-Wide)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="setTheme">Theme Appearance</label>
+                <select id="setTheme">
+                  <option value="light">Light (Enterprise Clean)</option>
+                  <option value="dark">Dark (NOC / Night Mode)</option>
+                  <option value="system">System Preference</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="setLanguage">Language / Bahasa</label>
+                <select id="setLanguage">
+                  <option value="id">Bahasa Indonesia</option>
+                  <option value="en">English</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="setAutoRefresh">Auto Refresh</label>
+                <select id="setAutoRefresh">
+                  <option value="false">Disabled (Manual)</option>
+                  <option value="true">Enabled</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="setScanInterval">Scan / Refresh Interval (Detik)</label>
+                <input type="number" id="setScanInterval" min="5" max="300" value="30" />
+              </div>
+              <div class="form-group">
+                <label for="setRssiExcellent">Threshold RSSI Excellent (&ge; dBm)</label>
+                <input type="number" id="setRssiExcellent" min="-70" max="-20" value="-50" />
+              </div>
+              <div class="form-group">
+                <label for="setRssiGood">Threshold RSSI Good (&ge; dBm)</label>
+                <input type="number" id="setRssiGood" min="-80" max="-30" value="-60" />
+              </div>
+              <div class="form-group">
+                <label for="setRssiFair">Threshold RSSI Fair (&ge; dBm)</label>
+                <input type="number" id="setRssiFair" min="-90" max="-40" value="-70" />
+              </div>
+            </div>
+
+            <div class="settings-test-bar">
+              <button type="button" class="btn btn-secondary" id="btnTestApiPing">
+                <i data-lucide="activity"></i> Test API Ping
+              </button>
+              <span id="apiPingResultText" class="text-muted">Belum diuji</span>
+            </div>
+          </form>
+        </section>
+
+        <!-- VIEW 10: ABOUT -->
+        <section class="view-section" id="view-about">
+          <div class="card">
+            <h2>NEO WiFi Analyst v1.0.0</h2>
+            <p class="page-subtitle">Professional Wireless Network Analysis Suite for IT Administrators & Network Analysts</p>
+            <hr class="divider" />
+            <p><strong>Arsitektur Sistem:</strong> Frontend Static Progressive Web App (GitHub Pages) + Serverless REST API (Google Apps Script) + Relational Spreadsheet Database (Google Sheets).</p>
+            <p><strong>Kepatuhan Teknis & Keamanan:</strong> Aplikasi ini tidak memalsukan pemindaian WiFi di browser standar dan memisahkan secara tegas antara hasil pemindaian perangkat keras/import nyata dengan data simulasi (DEMO DATA).</p>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile Navigation">
+    <button class="m-nav-btn active" data-view="dashboard"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></button>
+    <button class="m-nav-btn" data-view="scanner"><i data-lucide="radar"></i><span>Scan</span></button>
+    <button class="m-nav-btn" data-view="networks"><i data-lucide="network"></i><span>Networks</span></button>
+    <button class="m-nav-btn" data-view="channels"><i data-lucide="bar-chart-3"></i><span>Channels</span></button>
+    <button class="m-nav-btn" data-view="recommendations"><i data-lucide="sparkles"></i><span>Advice</span></button>
+  </nav>
+
+  <!-- MODAL 1: SCANNING PROGRESS MODAL -->
+  <div class="modal-backdrop hidden" id="scanProgressModal" role="dialog" aria-modal="true" aria-labelledby="scanModalTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="scanModalTitle">Scanning WiFi...</h3>
+      </div>
+      <div class="modal-body text-center">
+        <div class="radar-spinner" id="scanRadarSpinner"></div>
+        <ul class="scan-steps" id="scanStepsList">
+          <li data-step="0" class="active">1. Scanning RF spectrum & interface...</li>
+          <li data-step="1">2. Analyzing SSID, BSSID & channel width...</li>
+          <li data-step="2">3. Calculating co-channel & adjacent interference...</li>
+          <li data-step="3">4. Generating channel recommendations...</li>
+        </ul>
+        <div class="scan-complete-box hidden" id="scanCompleteBox">
+          <div class="complete-badge">SCAN COMPLETE</div>
+          <p class="complete-count">Total Networks: <strong id="scanModalTotalCount">0</strong></p>
+          <button class="btn btn-primary btn-block" id="btnScanViewResults">VIEW RESULTS</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: WIFI DETAILS MODAL -->
+  <div class="modal-backdrop hidden" id="wifiDetailsModal" role="dialog" aria-modal="true" aria-labelledby="detailModalSsid">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <span class="badge-pill" id="detailModalBand">5 GHz</span>
+          <h3 id="detailModalSsid">Network SSID</h3>
+        </div>
+        <button class="icon-btn" id="btnCloseDetailModal" aria-label="Close Modal"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-grid" id="wifiDetailGrid"></div>
+        <div class="detail-chart-box">
+          <h4>RSSI Signal Stability History (dBm)</h4>
+          <div class="chart-container chart-sm">
+            <canvas id="detailRssiHistoryChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Scripts (Order Matters) -->
+  <script src="./assets/js/config.js"></script>
+  <script src="./assets/js/utils.js"></script>
+  <script src="./assets/js/storage.js"></script>
+  <script src="./assets/js/wifi-analyzer.js"></script>
+  <script src="./assets/js/channel-engine.js"></script>
+  <script src="./assets/js/recommendation-engine.js"></script>
+  <script src="./assets/js/scanner.js"></script>
+  <script src="./assets/js/charts.js"></script>
+  <script src="./assets/js/pdf.js"></script>
+  <script src="./assets/js/device.js"></script>
+  <script src="./assets/js/api.js"></script>
+  <script src="./assets/js/app.js"></script>
+</body>
+</html>

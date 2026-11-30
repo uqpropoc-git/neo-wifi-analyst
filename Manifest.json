@@ -1,0 +1,18 @@
+{
+  "name": "NEO WiFi Analyst — Professional Wireless Network Analysis",
+  "short_name": "NEO WiFi",
+  "description": "Enterprise WiFi Analyzer, Channel Congestion Engine, and RF Recommendation Tool for IT Administrators.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0F172A",
+  "theme_color": "#0284C7",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./assets/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
